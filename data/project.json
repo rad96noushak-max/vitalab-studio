@@ -1,0 +1,52 @@
+{
+  "canvas": {
+    "problem": "",
+    "painState": "",
+    "desiredState": "",
+    "packaging": "",
+    "bigIdea": "",
+    "channelGoal": "",
+    "audiencePersona": "",
+    "hostPersona": "Doctor of Pharmacy & researcher; calm, analytical, forensic clarity, zero hype.",
+    "audienceLanguage": "",
+    "dedicatedData": ""
+  },
+  "spine": {
+    "id": "root",
+    "tag": "ROOT: TITLE & ONE BIG IDEA",
+    "text": "Video Title & Core Thesis (Double-click to edit)",
+    "collapsed": false,
+    "children": [
+      {
+        "id": "hook",
+        "tag": "HOOK (0:00 - 0:40)",
+        "text": "Opening Hook: Click validation + Stakes + Open Loop",
+        "collapsed": false,
+        "children": []
+      },
+      {
+        "id": "sec1",
+        "tag": "SECTION 1",
+        "text": "Block 1: Claim -> Mechanism/Evidence -> Metaphor -> Re-hook",
+        "collapsed": false,
+        "children": []
+      },
+      {
+        "id": "payoff",
+        "tag": "PAYOFF & CTA",
+        "text": "Payoff answering the Hook + Reason-backed CTA to next video",
+        "collapsed": false,
+        "children": []
+      }
+    ]
+  },
+  "activeSecId": "s_1",
+  "sections": [
+    {
+      "id": "s_1",
+      "title": "01_Hook",
+      "draft": "Manual draft: Challenge the standard 5g assumption in the first 30 seconds without intro fluff.",
+      "content": "[Medium close-up, dark obsidian desk, slow push-in] Write or apply your finalized script here. (Dark-mode HUD graphic: #00FF87 key metric)"
+    }
+  ]
+}
