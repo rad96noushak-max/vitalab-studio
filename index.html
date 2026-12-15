@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>vitalab.io — Modular Script & Visual Canvas Studio</title>
+  <style>
+    :root {
+      --bg-app: #0B0F17;
+      --bg-panel: #111827;
+      --bg-card: #161F30;
+      --bg-input: #0D131F;
+      --border: #233044;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --accent: #00FF87;
+      --accent-dim: rgba(0, 255, 135, 0.12);
+      --blue: #38BDF8;
+      --blue-dim: rgba(56, 189, 248, 0.14);
+      --danger: #EF4444;
+      --warn: #F59E0B;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Navigation Bar */
+    header {
+      height: 56px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #022C22;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .nav-tabs {
+      display: flex;
+      background: var(--bg-app);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .nav-tab:hover { color: var(--text-main); }
+    .nav-tab.active {
+      background: var(--accent);
+      color: #022C22;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #1E293B;
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+    .btn:hover { border-color: #64748B; background: #263348; }
+    .btn-accent {
+      background: var(--accent);
+      color: #022C22;
+      border-color: var(--accent);
+    }
+    .btn-accent:hover { filter: brightness(0.92); }
+    .btn-blue {
+      background: var(--blue-dim);
+      color: var(--blue);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    /* Views Container */
+    .view {
+      display: none;
+      flex: 1;
+      overflow: hidden;
+    }
+    .view.active { display: flex; }
+
+    /* ================= VIEW 1: MASTER CANVAS ================= */
+    #canvasView {
+      overflow-y: auto;
+      padding: 24px;
+      justify-content: center;
+    }
+    .canvas-grid {
+      width: 100%;
+      max-width: 1240px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-content: start;
+      padding-bottom: 60px;
+    }
+    @media (max-width: 980px) {
+      .canvas-grid { grid-template-columns: 1fr; }
+    }
+
+    .c-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .c-card.span-3 { grid-column: span 3; }
+    @media (max-width: 980px) {
+      .c-card.span-3 { grid-column: span 1; }
+    }
+
+    .c-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      gap: 8px;
+    }
+    .c-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .c-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .c-card textarea, .c-card input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid #2A384D;
+      border-radius: 6px;
+      color: var(--text-main);
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      line-height: 1.6;
+      resize: vertical;
+      direction: auto;
+    }
+    .c-card textarea:focus, .c-card input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .formula-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-input);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px dashed var(--accent);
+      font-size: 13px;
+      line-height: 2;
+    }
+    .formula-box input {
+      width: 260px;
+      display: inline-block;
+      padding: 4px 8px;
+      border-color: var(--accent);
+      background: #131C2E;
+    }
+
+    /* ================= VIEW 2: CONTENT SPINE MIND MAP ================= */
+    #spineView {
+      flex-direction: column;
+      position: relative;
+    }
+    .spine-toolbar {
+      height: 44px;
+      background: #0E1420;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 8px;
+    }
+    #mindmapViewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-image: radial-gradient(#1E293B 1px, transparent 1px);
+      background-size: 22px 22px;
+      cursor: grab;
+      user-select: none;
+    }
+    #mindmapViewport:active { cursor: grabbing; }
+    #mindmapWorld {
+      position: absolute;
+      top: 0; left: 0;
+      transform-origin: 0 0;
+    }
+    svg#connectors {
+      position: absolute;
+      top: 0; left: 0;
+      width: 10000px; height: 10000px;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .tree-wrapper {
+      display: flex;
+      align-items: center;
+      padding: 80px;
+    }
+    .node-group { display: flex; align-items: center; }
+    .children-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-left: 52px;
+    }
+    .node-card {
+      position: relative;
+      min-width: 190px;
+      max-width: 310px;
+      padding: 10px 14px;
+      border-radius: 9px;
+      border: 1.5px solid #334155;
+      background: var(--bg-card);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .node-card.depth-0 {
+      border: 2px solid var(--accent);
+      background: linear-gradient(135deg, #0F172A, #1E293B);
+      min-width: 250px;
+    }
+    .node-card.depth-1 { border-color: var(--blue); }
+    .node-card.selected {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 3px rgba(0, 255, 135, 0.25);
+    }
+    .node-tag {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+      letter-spacing: 0.4px;
+    }
+    .node-text {
+      font-size: 13px;
+      line-height: 1.5;
+      direction: auto;
+      text-align: start;
+      outline: none;
+    }
+    .node-text[contenteditable="true"] {
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text;
+      background: rgba(255,255,255,0.08);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .toggle-btn {
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      min-width: 22px;
+      height: 22px;
+      padding: 0 5px;
+      border-radius: 99px;
+      background: #1E293B;
+      border: 1.5px solid #64748B;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .toggle-btn.collapsed {
+      background: var(--accent);
+      color: #022C22;
+      border-color: var(--accent);
+    }
+
+    /* ================= VIEW 3: MODULAR SCRIPT STUDIO ================= */
+    #scriptView { display: none; }
+    #scriptView.active { display: flex; }
+
+    .script-sidebar {
+      width: 340px;
+      min-width: 290px;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .sub-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .sub-tab {
+      flex: 1;
+      padding: 9px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .sub-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: rgba(0,255,135,0.04);
+    }
+    .sub-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sub-pane.active { display: flex; }
+
+    .sec-item {
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sec-item.active {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .ref-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.55;
+      direction: auto;
+    }
+    .ref-box h4 {
+      color: var(--accent);
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    /* Center: Docs-Style Modular Editor */
+    .script-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .editor-controls {
+      width: 100%;
+      max-width: 880px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .paper-sheet {
+      width: 100%;
+      max-width: 880px;
+      background: #FFFFFF;
+      color: #0F172A;
+      border-radius: 6px;
+      padding: 44px 52px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .paper-top {
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    #secTitleInput {
+      font-size: 19px;
+      font-weight: 700;
+      border: none;
+      color: #0F172A;
+      font-family: inherit;
+      width: 58%;
+    }
+    #secTitleInput:focus { outline: none; border-bottom: 2px solid #0F766E; }
+
+    /* Step 1: User Manual Draft Box */
+    .draft-box {
+      background: #F8FAFC;
+      border: 1px dashed #94A3B8;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .draft-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .draft-header label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+    #secDraftInput {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #1E293B;
+      resize: vertical;
+      direction: auto;
+    }
+    #secDraftInput:focus { outline: none; }
+
+    /* Step 2: Final Script Editor */
+    .script-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: #64748B;
+      font-weight: 600;
+    }
+
+    #finalScriptEditor {
+      min-height: 460px;
+      outline: none;
+      font-size: 15.5px;
+      line-height: 1.85;
+      color: #0F172A;
+      white-space: pre-wrap;
+    }
+
+    .preview-pane {
+      display: none;
+      min-height: 460px;
+      font-size: 15.5px;
+      line-height: 1.95;
+      color: #0F172A;
+    }
+    .cue-scene {
+      background: #E0F2FE;
+      color: #0369A1;
+      border: 1px solid #BAE6FD;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+    .cue-visual {
+      background: #DCFCE7;
+      color: #15803D;
+      border: 1px solid #BBF7D0;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+
+    /* On-Demand Right-Click AI Context Box */
+    #contextAiBox {
+      position: fixed;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1.5px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px;
+      width: 420px;
+      max-width: 94vw;
+      z-index: 150;
+      box-shadow: 0 16px 36px rgba(0,0,0,0.65);
+    }
+    .ctx-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .ctx-target-badge {
+      font-size: 11px;
+      color: #CBD5E1;
+      background: #1E293B;
+      padding: 5px 8px;
+      border-radius: 5px;
+      max-height: 54px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ctx-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .ctx-chip {
+      background: #1E293B;
+      border: 1px solid #334155;
+      color: #E2E8F0;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .ctx-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .ctx-input-row {
+      display: flex;
+      gap: 6px;
+    }
+    .ctx-input-row input {
+      flex: 1;
+      background: #1E293B;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12px;
+      direction: auto;
+    }
+    .ctx-input-row input:focus { outline: none; border-color: var(--accent); }
+
+    #ctxResultArea {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: #162033;
+      border: 1px solid #334155;
+      padding: 9px;
+      border-radius: 6px;
+    }
+    #ctxResultText {
+      font-size: 12.5px;
+      line-height: 1.6;
+      max-height: 180px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      direction: auto;
+    }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+    }
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 560px;
+      max-width: 94vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-box label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .modal-box input, .modal-box select, .modal-box textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid #334155;
+      color: #fff;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand">
+      <span class="brand-badge">vitalab.io</span>
+      <span>Script Architecture Studio</span>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-view="canvasView">1. Master Canvas</button>
+      <button class="nav-tab" data-view="spineView">2. Content Spine</button>
+      <button class="nav-tab" data-view="scriptView">3. Modular Script Studio</button>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-blue" id="syncGithubBtn" title="Sync project JSON to GitHub Repo">☁️ Sync GitHub</button>
+      <button class="btn" id="exportJsonBtn" title="Download full project backup JSON">💾 Save JSON</button>
+      <button class="btn" id="importJsonBtn" title="Load project JSON">📂 Load</button>
+      <input type="file" id="importFileInput" accept=".json" style="display:none;" />
+      <button class="btn btn-accent" id="openSettingsBtn">⚙️ Free API & Settings</button>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: MASTER CANVAS ==================== -->
+  <div id="canvasView" class="view active">
+    <div class="canvas-grid">
+      <div class="c-card span-3">
+        <div class="c-card-header">
+          <span class="c-title">One-Sentence Video Job Formula (Global Flow Anchor)</span>
+          <span class="c-hint">Step 1 before writing — defines the immediate emotional/cognitive shift at the end of the video</span>
+        </div>
+        <div class="formula-box">
+          <span>A viewer struggling with</span>
+          <input type="text" id="c_problem" placeholder="e.g., brain fog & wasted supplement spend" />
+          <span>who is tired of</span>
+          <input type="text" id="c_painState" placeholder="e.g., generic 5g gym advice & conflicting podcasts" />
+          <span>must watch this video and immediately reach the state of</span>
+          <input type="text" id="c_desiredState" placeholder="e.g., total clarity with an exact, cost-verified protocol" />
+          <span>.</span>
+        </div>
+      </div>
+
+      <div class="c-card">
+        <div class="c-card-header">
+          <span class="c-title">1. Packaging (Title & Thumbnail)</span>
+          <span class="c-hint">Click curiosity gap</span>
+        </div>
+        <textarea id="c_packaging" rows="4" placeholder="Working title, thumbnail contrast concept (max 3 words overlay), and core click promise..."></textarea>
+      </div>
+
+      <div class="c-card">
+        <div class="c-card-header">
+          <span class="c-title">2. One Big Idea (Core Thesis)</span>
+          <span class="c-hint">Cut anything unrelated</span>
+        </div>
+        <textarea id="c_bigIdea" rows="4" placeholder="The single central thesis that every section must prove or support..."></textarea>
+      </div>
+
+      <div class="c-card">
+        <div class="c-card-header">
+          <span class="c-title">3. Channel Goal & Playlist Fit</span>
+          <span class="c-hint">Ecosystem alignment</span>
+        </div>
+        <textarea id="c_channelGoal" rows="4" placeholder="Target playlist, sponsor fit, and next-video binge bridge..."></textarea>
+      </div>
+
+      <div class="c-card">
+        <div class="c-card-header">
+          <span class="c-title">4. Target Persona (Single Person)</span>
+          <span class="c-hint">Write the entire script to this 1 person</span>
+        </div>
+        <textarea id="c_audiencePersona" rows="5" placeholder="Age, profession, daily cognitive load, skepticism level, and why fluff makes them click off..."></textarea>
+      </div>
+
+      <div class="c-card">
+        <div class="c-card-header">
+          <span class="c-title">5. Host / Presenter Persona</span>
+          <span class="c-hint">Delivery voice & traits</span>
+        </div>
+        <textarea id="c_hostPersona" rows="5" placeholder="PharmD & researcher; analytical, calm, forensic precision, zero hype..."></textarea>
+      </div>
+
+      <div class="c-card">
+        <div class="c-card-header">
+          <span class="c-title">6. Audience Language Bank (@)</span>
+          <span class="c-hint">Exact raw phrases used by viewers</span>
+        </div>
+        <textarea id="c_audienceLanguage" rows="5" placeholder="Verbatim phrases from Reddit/comments showing how the audience describes their pain in their own words..."></textarea>
+      </div>
+
+      <div class="c-card span-3">
+        <div class="c-card-header">
+          <span class="c-title">7. Dedicated Scientific Data & Citations (Anti-Hallucination Grounding)</span>
+          <span class="c-hint">AI is strictly restricted to these numbers, mechanisms, and studies</span>
+        </div>
+        <textarea id="c_dedicatedData" rows="5" placeholder="Exact doses (e.g., 0.20-0.35 g/kg), transporters (SLC6A8), biomarkers (Cystatin C vs Creatinine), unit cost math, and paper citations..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 2: CONTENT SPINE MIND MAP ==================== -->
+  <div id="spineView" class="view">
+    <div class="spine-toolbar">
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="btn" id="addChildBtn">+ Sub-Node (Tab)</button>
+        <button class="btn" id="addSiblingBtn">+ Sibling (Enter)</button>
+        <button class="btn" id="collapseLvl2Btn">Collapse Level 2</button>
+        <button class="btn" id="expandAllBtn">Expand All</button>
+        <button class="btn btn-blue" id="syncSpineToSectionsBtn">🔄 Create Section Files from Branches</button>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-muted);">
+        Double-Click: Edit | Right-Click Node: Free AI Expand | <span id="zoomDisplay" style="color:var(--accent);">100%</span>
+      </div>
+    </div>
+
+    <div id="mindmapViewport">
+      <div id="mindmapWorld">
+        <svg id="connectors"></svg>
+        <div class="tree-wrapper" id="treeContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 3: MODULAR SCRIPT STUDIO ==================== -->
+  <div id="scriptView" class="view">
+    <aside class="script-sidebar">
+      <div class="sub-tabs">
+        <button class="sub-tab active" data-sub="secFilesPane">Section Files</button>
+        <button class="sub-tab" data-sub="liveRefPane">Canvas & Spine Ref</button>
+      </div>
+
+      <div id="secFilesPane" class="sub-pane active">
+        <button class="btn btn-accent" id="newSectionBtn" style="width:100%; justify-content:center;">+ New Section File</button>
+        <div id="secListContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div id="liveRefPane" class="sub-pane">
+        <div class="ref-box">
+          <h4>Video Job Formula</h4>
+          <div id="refFormula" style="color:#CBD5E1;"></div>
+        </div>
+        <div class="ref-box">
+          <h4>Target Persona (Single Person)</h4>
+          <div id="refPersona" style="color:#CBD5E1;"></div>
+        </div>
+        <div class="ref-box">
+          <h4>Audience Language Bank (@)</h4>
+          <div id="refLanguage" style="color:#FDE047;"></div>
+        </div>
+        <div class="ref-box">
+          <h4>Content Spine Tree</h4>
+          <div id="refSpineTree" style="color:#CBD5E1; white-space:pre-line;"></div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="script-main">
+      <div class="editor-controls">
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button class="btn" id="insertSceneTagBtn" style="color:#38BDF8;">+ [Scene Cue]</button>
+          <button class="btn" id="insertVisualTagBtn" style="color:#00FF87;">+ (Visual Graphic)</button>
+          <button class="btn" id="togglePreviewBtn">👁️ Color Preview [ ] & ( )</button>
+          <span style="font-size:11px; color:var(--text-muted); margin-left:4px;">Right-click in editor for Free AI</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn btn-blue" id="downloadChatFileBtn" title="Download compact Canvas + Spine + Draft as .md file to upload in Gemini Chat">📄 Download Prompt (.md)</button>
+          <button class="btn" id="copyForChatSkillBtn" title="Copy compact prompt to clipboard">📋 Copy</button>
+          <button class="btn btn-accent" id="openApplyOutputBtn" title="Paste or load final script from Gemini Pro Chat">📥 Apply AI Output</button>
+        </div>
+      </div>
+
+      <div class="paper-sheet">
+        <div class="paper-top">
+          <input type="text" id="secTitleInput" value="01_Hook" />
+          <div style="font-size:12px; color:#475569; display:flex; gap:10px; align-items:center;">
+            <span id="secWordCount">0 words</span>
+            <span>|</span>
+            <span id="secTimeEst">~0:00</span>
+            <span id="deadZoneBadge" style="display:none; background:#FEE2E2; color:#B91C1C; padding:2px 7px; border-radius:4px; font-weight:700;">⚠️ Visual Dead Zone (>15s)</span>
+          </div>
+        </div>
+
+        <!-- Step 1: Manual Draft & Transition Goal -->
+        <div class="draft-box">
+          <div class="draft-header">
+            <label>STEP 1 — Manual Draft & Section Bridge ("After this section, viewer knows [X], creating need for [Y]"):</label>
+            <button class="btn" style="padding:3px 8px; font-size:11px;" id="copyDraftToFinalBtn">Move Draft ↓</button>
+          </div>
+          <textarea id="secDraftInput" rows="4" placeholder="Write your raw manual ideas, bullet points, or rough draft here (Right-click inside to ask Free AI quick questions while writing)..."></textarea>
+        </div>
+
+        <!-- Step 2: Final Script Editor -->
+        <div class="script-label-row">
+          <span>STEP 2 — Final Script Body (Use [Scene/Camera] and (Motion Graphic/B-Roll) cues • Max 2–3 sentences per paragraph)</span>
+        </div>
+        <div id="finalScriptEditor" contenteditable="true" dir="ltr"></div>
+        <div id="formattedPreview" class="preview-pane" dir="ltr"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- On-Demand Right-Click AI Context Box (Free / Lightweight API) -->
+  <div id="contextAiBox">
+    <div class="ctx-header">
+      <span id="ctxBoxTitle">⚡ Quick AI Assistant (Free/Fast Model)</span>
+      <span style="cursor:pointer; color:#94A3B8;" onclick="hideContextAiBox()">✕ (Esc)</span>
+    </div>
+    <div id="ctxTargetInfo" class="ctx-target-badge">Mode: Ask quick question while drafting</div>
+    <div class="ctx-presets" id="ctxPresetsRow">
+      <button class="ctx-chip" onclick="runContextAi('Tighten into 2-3 punchy spoken sentences. Keep [scene] and (visual) tags.')">Compress (2-3 sentences)</button>
+      <button class="ctx-chip" onclick="runContextAi('Add concrete [scene/camera] and (motion graphic/B-roll) cues every 15s.')">Add [Scene] & (Visual)</button>
+      <button class="ctx-chip" onclick="runContextAi('Rewrite using natural phrases from the Audience Language Bank.')">Audience Tone</button>
+      <button class="ctx-chip" onclick="runContextAi('Write a standalone Re-hook bridging into the next section.')">Re-hook Bridge</button>
+    </div>
+    <div class="ctx-input-row">
+      <input type="text" id="ctxPromptInput" placeholder="Ask a quick question or give an edit instruction..." />
+      <button class="btn btn-accent" id="ctxRunBtn">Ask</button>
+    </div>
+    <div id="ctxResultArea">
+      <div id="ctxResultText"></div>
+      <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+        <button class="ctx-chip" onclick="hideContextAiBox()">Close</button>
+        <button class="ctx-chip" id="ctxInsertBtn">Insert at Cursor</button>
+        <button class="btn btn-accent" style="padding:4px 9px; font-size:11px;" id="ctxReplaceBtn">Replace Selection</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Apply Final Output from Gemini Pro Chat -->
+  <div class="modal-bg" id="applyOutputModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="color:var(--accent); font-size:15px;">Apply Final Output from Gemini Pro Chat</h3>
+        <button class="btn" onclick="document.getElementById('applyOutputModal').style.display='none'">Close</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span style="font-size:12px; color:var(--text-muted);">Paste the script below or load a <b>.md / .txt</b> file:</span>
+        <button class="btn btn-blue" style="font-size:11px;" onclick="document.getElementById('aiOutputFileInput').click()">📂 Load File (.md/.txt)</button>
+        <input type="file" id="aiOutputFileInput" accept=".md,.txt" style="display:none;" />
+      </div>
+      <textarea id="pasteAiOutputArea" rows="12" placeholder="Paste final script with [Scene] and (Visual) cues here..."></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" id="appendAiOutputBtn">Append to Section</button>
+        <button class="btn btn-accent" id="replaceAiOutputBtn">Replace Section Content</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Free API & GitHub Settings -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="color:var(--accent); font-size:15px;">Free / Lightweight API & GitHub Settings</h3>
+        <button class="btn" id="closeSettingsBtn">Close</button>
+      </div>
+
+      <div>
+        <label>API Provider (For Right-Click Quick Assistant):</label>
+        <select id="cfgProvider">
+          <option value="gemini">Google AI Studio (Free Tier — Gemini Flash)</option>
+          <option value="openai_compat">OpenAI-Compatible Free API (Groq / OpenRouter)</option>
+        </select>
+      </div>
+
+      <div id="customEndpointGroup" style="display:none;">
+        <label>Custom Endpoint URL (e.g., https://api.groq.com/openai/v1/chat/completions):</label>
+        <input type="text" id="cfgEndpoint" placeholder="https://openrouter.ai/api/v1/chat/completions" />
+      </div>
+
+      <div>
+        <label>API Key (Stored locally in your browser):</label>
+        <input type="password" id="cfgApiKey" placeholder="AIzaSy... or gsk_... or sk-or-..." />
+      </div>
+
+      <div>
+        <label>Lightweight Model Name:</label>
+        <input type="text" id="cfgModel" value="gemini-2.5-flash" placeholder="gemini-2.5-flash / gemini-2.5-flash-lite / llama-3.3-70b-versatile" />
+      </div>
+
+      <div>
+        <label>Lightweight System Prompt (Used for Right-Click Quick Helper):</label>
+        <textarea id="cfgSystemPrompt" rows="5"></textarea>
+      </div>
+
+      <hr style="border-color:var(--border);" />
+      <div style="font-size:12px; color:var(--blue); font-weight:700;">GitHub Cloud Sync (Optional — Save/Load across devices):</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <input type="text" id="cfgGhRepo" placeholder="username/repo-name" />
+        <input type="text" id="cfgGhPath" placeholder="data/project.json" />
+      </div>
+      <input type="password" id="cfgGhToken" placeholder="GitHub Personal Access Token (ghp_...)" />
+
+      <button class="btn btn-accent" id="saveAllSettingsBtn" style="justify-content:center; padding:10px;">Save All Settings</button>
+    </div>
+  </div>
+
+  <script>
+    const PROJECT_KEY = 'vitalab_studio_en_v4';
+    const CONFIG_KEY = 'vitalab_config_en_v4';
+
+    const memStore = {};
+    const store = {
+      get: k => { try { return localStorage.getItem(k); } catch(e) { return memStore[k] || null; } },
+      set: (k, v) => { try { localStorage.setItem(k, v); } catch(e) { memStore[k] = v; } }
+    };
+
+    let config = JSON.parse(store.get(CONFIG_KEY) || 'null') || {
+      provider: 'gemini',
+      endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+      apiKey: '',
+      model: 'gemini-2.5-flash',
+      ghRepo: '',
+      ghPath: 'data/project.json',
+      ghToken: '',
+      systemPrompt: `You are a concise, fast writing assistant for vitalab.io YouTube scripts. Answer questions briefly or edit selected text using [Scene/Camera] cues in brackets and (Motion Graphic/B-roll) cues in parentheses. Max 2-3 sentences per paragraph. Zero fluff.`
+    };
+
+    let project = JSON.parse(store.get(PROJECT_KEY) || 'null') || {
+      canvas: {
+        problem: '',
+        painState: '',
+        desiredState: '',
+        packaging: '',
+        bigIdea: '',
+        channelGoal: '',
+        audiencePersona: '',
+        hostPersona: 'Doctor of Pharmacy & researcher; calm, analytical, forensic clarity, zero hype.',
+        audienceLanguage: '',
+        dedicatedData: ''
+      },
+      spine: {
+        id: 'root',
+        tag: 'ROOT: TITLE & ONE BIG IDEA',
+        text: 'Video Title & Core Thesis (Double-click to edit)',
+        collapsed: false,
+        children: [
+          {
+            id: 'hook',
+            tag: 'HOOK (0:00 - 0:40)',
+            text: 'Opening Hook: Click validation + Stakes + Open Loop',
+            collapsed: false,
+            children: []
+          },
+          {
+            id: 'sec1',
+            tag: 'SECTION 1',
+            text: 'Block 1: Claim -> Mechanism/Evidence -> Metaphor -> Re-hook',
+            collapsed: false,
+            children: []
+          },
+          {
+            id: 'payoff',
+            tag: 'PAYOFF & CTA',
+            text: 'Payoff answering the Hook + Reason-backed CTA to next video',
+            collapsed: false,
+            children: []
+          }
+        ]
+      },
+      activeSecId: 's_1',
+      sections: [
+        {
+          id: 's_1',
+          title: '01_Hook',
+          draft: 'Manual draft: Challenge the standard 5g assumption in the first 30 seconds without intro fluff.',
+          content: '[Medium close-up, dark obsidian desk, slow push-in] Write or apply your finalized script here. (Dark-mode HUD graphic: #00FF87 key metric)'
+        }
+      ]
+    };
+
+    function saveProject() {
+      store.set(PROJECT_KEY, JSON.stringify(project));
+      refreshLiveReference();
+    }
+
+    // --- Top Navigation Tabs ---
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.view).classList.add('active');
+        if (btn.dataset.view === 'spineView') setTimeout(drawConnectors, 20);
+        if (btn.dataset.view === 'scriptView') refreshLiveReference();
+      };
+    });
+
+    // --- Master Canvas Bindings ---
+    const canvasFields = ['problem', 'painState', 'desiredState', 'packaging', 'bigIdea', 'channelGoal', 'audiencePersona', 'hostPersona', 'audienceLanguage', 'dedicatedData'];
+    canvasFields.forEach(f => {
+      const el = document.getElementById('c_' + f);
+      el.value = project.canvas[f] || '';
+      el.addEventListener('input', () => {
+        project.canvas[f] = el.value;
+        saveProject();
+      });
+    });
+
+    // --- Mind Map Logic ---
+    let selectedNodeId = 'root';
+    let pan = { x: 40, y: 40 };
+    let scale = 1;
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+
+    function findNode(id, node = project.spine, parent = null) {
+      if (node.id === id) return { node, parent };
+      for (let c of node.children) {
+        const res = findNode(id, c, node);
+        if (res) return res;
+      }
+      return null;
+    }
+
+    function createNodeEl(node, depth = 0) {
+      const group = document.createElement('div');
+      group.className = 'node-group';
+
+      const card = document.createElement('div');
+      card.className = `node-card depth-${Math.min(depth, 2)} ${node.id === selectedNodeId ? 'selected' : ''}`;
+      card.dataset.id = node.id;
+
+      const tag = document.createElement('div');
+      tag.className = 'node-tag';
+      tag.textContent = node.tag || 'NODE';
+      card.appendChild(tag);
+
+      const txt = document.createElement('div');
+      txt.className = 'node-text';
+      txt.textContent = node.text;
+      card.appendChild(txt);
+
+      card.addEventListener('click', e => {
+        e.stopPropagation();
+        if (txt.getAttribute('contenteditable') === 'true') return;
+        selectedNodeId = node.id;
+        document.querySelectorAll('.node-card.selected').forEach(el => el.classList.remove('selected'));
+        card.classList.add('selected');
+      });
+
+      card.addEventListener('dblclick', e => {
+        e.stopPropagation();
+        txt.setAttribute('contenteditable', 'true');
+        txt.focus();
+        const r = document.createRange();
+        r.selectNodeContents(txt);
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+      });
+
+      // Right-click on Mind Map node to expand via Free AI
+      card.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        selectedNodeId = node.id;
+        document.querySelectorAll('.node-card.selected').forEach(el => el.classList.remove('selected'));
+        card.classList.add('selected');
+        openContextAiBox(e.clientX, e.clientY, 'mindmap', node.text);
+      });
+
+      txt.addEventListener('blur', () => {
+        txt.removeAttribute('contenteditable');
+        if (txt.textContent.trim()) node.text = txt.textContent.trim();
+        saveProject();
+        drawConnectors();
+      });
+
+      txt.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); txt.blur(); }
+        e.stopPropagation();
+      });
+
+      if (node.children.length > 0) {
+        const tog = document.createElement('div');
+        tog.className = `toggle-btn ${node.collapsed ? 'collapsed' : ''}`;
+        tog.textContent = node.collapsed ? `+${node.children.length}` : '−';
+        tog.onclick = e => {
+          e.stopPropagation();
+          node.collapsed = !node.collapsed;
+          saveProject();
+          renderMindMap();
+        };
+        card.appendChild(tog);
+      }
+
+      group.appendChild(card);
+
+      if (!node.collapsed && node.children.length > 0) {
+        const col = document.createElement('div');
+        col.className = 'children-col';
+        node.children.forEach(c => col.appendChild(createNodeEl(c, depth + 1)));
+        group.appendChild(col);
+      }
+      return group;
+    }
+
+    function drawConnectors() {
+      const svg = document.getElementById('connectors');
+      svg.innerHTML = '';
+      const wRect = document.getElementById('mindmapWorld').getBoundingClientRect();
+
+      function walk(node) {
+        if (node.collapsed || !node.children.length) return;
+        const pEl = document.querySelector(`.node-card[data-id="${node.id}"]`);
+        if (!pEl) return;
+        const pR = pEl.getBoundingClientRect();
+        const x1 = (pR.right - wRect.left) / scale;
+        const y1 = (pR.top + pR.height / 2 - wRect.top) / scale;
+
+        node.children.forEach(c => {
+          const cEl = document.querySelector(`.node-card[data-id="${c.id}"]`);
+          if (cEl) {
+            const cR = cEl.getBoundingClientRect();
+            const x2 = (cR.left - wRect.left) / scale;
+            const y2 = (cR.top + cR.height / 2 - wRect.top) / scale;
+            const dx = (x2 - x1) * 0.5;
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', node.id === 'root' ? '#00FF87' : '#38BDF8');
+            path.setAttribute('stroke-opacity', '0.5');
+            path.setAttribute('stroke-width', '1.8');
+            svg.appendChild(path);
+          }
+          walk(c);
+        });
+      }
+      walk(project.spine);
+    }
+
+    function renderMindMap() {
+      const container = document.getElementById('treeContainer');
+      container.innerHTML = '';
+      container.appendChild(createNodeEl(project.spine, 0));
+      setTimeout(drawConnectors, 0);
+    }
+
+    document.getElementById('addChildBtn').onclick = () => {
+      const f = findNode(selectedNodeId);
+      if (!f) return;
+      f.node.collapsed = false;
+      const n = { id: 'n_' + Date.now(), tag: 'SUB-NODE', text: 'New sub-node (double-click)', collapsed: false, children: [] };
+      f.node.children.push(n);
+      selectedNodeId = n.id;
+      saveProject();
+      renderMindMap();
+    };
+
+    document.getElementById('addSiblingBtn').onclick = () => {
+      if (selectedNodeId === 'root') return document.getElementById('addChildBtn').click();
+      const f = findNode(selectedNodeId);
+      if (!f || !f.parent) return;
+      const n = { id: 'n_' + Date.now(), tag: 'NODE', text: 'New sibling node', collapsed: false, children: [] };
+      f.parent.children.push(n);
+      selectedNodeId = n.id;
+      saveProject();
+      renderMindMap();
+    };
+
+    document.getElementById('collapseLvl2Btn').onclick = () => {
+      project.spine.children.forEach(c => { if (c.children.length) c.collapsed = true; });
+      saveProject();
+      renderMindMap();
+    };
+    document.getElementById('expandAllBtn').onclick = () => {
+      const exp = n => { n.collapsed = false; n.children.forEach(exp); };
+      exp(project.spine);
+      saveProject();
+      renderMindMap();
+    };
+
+    // Keyboard shortcuts on Mind Map
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') hideContextAiBox();
+      if (!document.getElementById('spineView').classList.contains('active')) return;
+      if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.isContentEditable) return;
+      if (e.key === 'Tab') { e.preventDefault(); document.getElementById('addChildBtn').click(); }
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('addSiblingBtn').click(); }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNodeId !== 'root') {
+        e.preventDefault();
+        const f = findNode(selectedNodeId);
+        if (f && f.parent) {
+          f.parent.children = f.parent.children.filter(c => c.id !== selectedNodeId);
+          selectedNodeId = f.parent.id;
+          saveProject();
+          renderMindMap();
+        }
+      }
+    });
+
+    // Convert Spine branches to Modular Section Files
+    document.getElementById('syncSpineToSectionsBtn').onclick = () => {
+      project.spine.children.forEach((branch, idx) => {
+        const exists = project.sections.some(s => s.spineRefId === branch.id);
+        if (!exists) {
+          const outline = branch.children.map(c => `- [${c.tag}] ${c.text}`).join('\n');
+          project.sections.push({
+            id: 's_' + Date.now() + idx,
+            spineRefId: branch.id,
+            title: `0${idx + 1}_${branch.tag}`,
+            draft: `${branch.text}\n${outline}`,
+            content: ''
+          });
+        }
+      });
+      saveProject();
+      renderSectionsList();
+      alert('Top-level Spine branches synced to Modular Section Files!');
+    };
+
+    // Pan & Zoom Mind Map
+    const mmViewport = document.getElementById('mindmapViewport');
+    const mmWorld = document.getElementById('mindmapWorld');
+    function updateTransform() {
+      mmWorld.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`;
+      document.getElementById('zoomDisplay').textContent = `${Math.round(scale * 100)}%`;
+    }
+    mmViewport.addEventListener('mousedown', e => {
+      if (e.target.closest('.node-card')) return;
+      isPanning = true;
+      panStart = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+    });
+    window.addEventListener('mousemove', e => {
+      if (!isPanning) return;
+      pan.x = e.clientX - panStart.x;
+      pan.y = e.clientY - panStart.y;
+      updateTransform();
+    });
+    window.addEventListener('mouseup', () => isPanning = false);
+    mmViewport.addEventListener('wheel', e => {
+      e.preventDefault();
+      scale = Math.min(1.7, Math.max(0.45, scale + (e.deltaY > 0 ? -0.08 : 0.08)));
+      updateTransform();
+    }, { passive: false });
+
+    // --- Modular Script Studio Logic ---
+    const secTitleInput = document.getElementById('secTitleInput');
+    const secDraftInput = document.getElementById('secDraftInput');
+    const finalScriptEditor = document.getElementById('finalScriptEditor');
+    const formattedPreview = document.getElementById('formattedPreview');
+    let isPreviewMode = false;
+
+    document.querySelectorAll('.sub-tab').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.sub-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.sub).classList.add('active');
+      };
+    });
+
+    function getActiveSection() {
+      return project.sections.find(s => s.id === project.activeSecId) || project.sections[0];
+    }
+
+    function renderSectionsList() {
+      const list = document.getElementById('secListContainer');
+      list.innerHTML = '';
+      project.sections.forEach(s => {
+        const div = document.createElement('div');
+        div.className = `sec-item ${s.id === project.activeSecId ? 'active' : ''}`;
+        const wc = s.content.trim() ? s.content.trim().split(/\s+/).length : 0;
+        div.innerHTML = `
+          <div>
+            <div style="font-size:13px; font-weight:700;">${s.title}</div>
+            <div style="font-size:11px; color:var(--text-muted);">${wc} words</div>
+          </div>
+          ${project.sections.length > 1 ? `<button class="btn" style="padding:2px 6px; font-size:11px;" onclick="delSection(event, '${s.id}')">✕</button>` : ''}
+        `;
+        div.onclick = () => {
+          saveCurrentSection();
+          project.activeSecId = s.id;
+          loadActiveSection();
+          renderSectionsList();
+          saveProject();
+        };
+        list.appendChild(div);
+      });
+    }
+
+    window.delSection = (e, id) => {
+      e.stopPropagation();
+      project.sections = project.sections.filter(s => s.id !== id);
+      project.activeSecId = project.sections[0].id;
+      loadActiveSection();
+      renderSectionsList();
+      saveProject();
+    };
+
+    function loadActiveSection() {
+      const s = getActiveSection();
+      secTitleInput.value = s.title;
+      secDraftInput.value = s.draft || '';
+      finalScriptEditor.innerText = s.content || '';
+      analyzeScriptMetrics();
+    }
+
+    function saveCurrentSection() {
+      const s = getActiveSection();
+      if (!s) return;
+      s.title = secTitleInput.value;
+      s.draft = secDraftInput.value;
+      if (!isPreviewMode) s.content = finalScriptEditor.innerText;
+    }
+
+    function analyzeScriptMetrics() {
+      const text = finalScriptEditor.innerText.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      const secs = Math.round((words / 140) * 60);
+      document.getElementById('secWordCount').textContent = `${words} words`;
+      document.getElementById('secTimeEst').textContent = `~${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+
+      const chunks = text.split(/(\[[^\]]+\]|\([^\)]+\))/g);
+      let hasDeadZone = false;
+      for (let chunk of chunks) {
+        if (!chunk.startsWith('[') && !chunk.startsWith('(')) {
+          const w = chunk.trim() ? chunk.trim().split(/\s+/).length : 0;
+          if (w > 45) { hasDeadZone = true; break; }
+        }
+      }
+      document.getElementById('deadZoneBadge').style.display = hasDeadZone ? 'inline-block' : 'none';
+    }
+
+    secTitleInput.addEventListener('input', () => { saveCurrentSection(); renderSectionsList(); saveProject(); });
+    secDraftInput.addEventListener('input', () => { saveCurrentSection(); saveProject(); });
+    finalScriptEditor.addEventListener('input', () => { saveCurrentSection(); analyzeScriptMetrics(); saveProject(); });
+
+    document.getElementById('newSectionBtn').onclick = () => {
+      saveCurrentSection();
+      const n = { id: 's_' + Date.now(), title: `0${project.sections.length + 1}_Section`, draft: '', content: '' };
+      project.sections.push(n);
+      project.activeSecId = n.id;
+      loadActiveSection();
+      renderSectionsList();
+      saveProject();
+    };
+
+    document.getElementById('copyDraftToFinalBtn').onclick = () => {
+      saveCurrentSection();
+      const s = getActiveSection();
+      finalScriptEditor.innerText = s.draft;
+      saveCurrentSection();
+      analyzeScriptMetrics();
+      saveProject();
+    };
+
+    document.getElementById('insertSceneTagBtn').onclick = () => {
+      finalScriptEditor.focus();
+      document.execCommand('insertText', false, ' [Scene: camera angle / action] ');
+    };
+    document.getElementById('insertVisualTagBtn').onclick = () => {
+      finalScriptEditor.focus();
+      document.execCommand('insertText', false, ' (Visual: graphic / chart / B-roll) ');
+    };
+
+    document.getElementById('togglePreviewBtn').onclick = () => {
+      isPreviewMode = !isPreviewMode;
+      if (isPreviewMode) {
+        saveCurrentSection();
+        let html = finalScriptEditor.innerText
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/\[([^\]]+)\]/g, '<span class="cue-scene">[$1]</span>')
+          .replace(/\(([^\)]+)\)/g, '<span class="cue-visual">($1)</span>')
+          .replace(/\n/g, '<br>');
+        formattedPreview.innerHTML = html;
+        finalScriptEditor.style.display = 'none';
+        formattedPreview.style.display = 'block';
+        document.getElementById('togglePreviewBtn').textContent = '✏️ Back to Edit Mode';
+      } else {
+        formattedPreview.style.display = 'none';
+        finalScriptEditor.style.display = 'block';
+        document.getElementById('togglePreviewBtn').textContent = '👁️ Color Preview [ ] & ( )';
+      }
+    };
+
+    function getFullSpineOutlineText() {
+      const lines = [];
+      const walk = (n, d = 0) => {
+        lines.push(`${'  '.repeat(d)}- **[${n.tag || 'NODE'}]** ${n.text}`);
+        if (n.children && n.children.length) {
+          n.children.forEach(c => walk(c, d + 1));
+        }
+      };
+      walk(project.spine);
+      return lines.join('\n');
+    }
+
+    function refreshLiveReference() {
+      document.getElementById('refFormula').textContent = `Viewer with [${project.canvas.problem || '...'}] tired of [${project.canvas.painState || '...'}] -> reaches [${project.canvas.desiredState || '...'}]`;
+      document.getElementById('refPersona').textContent = project.canvas.audiencePersona || 'Not set';
+      document.getElementById('refLanguage').textContent = project.canvas.audienceLanguage || 'Not set';
+      document.getElementById('refSpineTree').textContent = getFullSpineOutlineText();
+    }
+
+    // --- ON-DEMAND RIGHT-CLICK AI CONTEXT BOX (FREE/LIGHTWEIGHT API) ---
+    const contextAiBox = document.getElementById('contextAiBox');
+    let ctxMode = 'editor'; // 'editor' | 'draft' | 'mindmap'
+    let ctxSelectedText = '';
+    let ctxSavedRange = null;
+
+    function openContextAiBox(x, y, mode, selectedText = '') {
+      ctxMode = mode;
+      ctxSelectedText = selectedText;
+      document.getElementById('ctxResultArea').style.display = 'none';
+      document.getElementById('ctxPromptInput').value = '';
+
+      const info = document.getElementById('ctxTargetInfo');
+      const presets = document.getElementById('ctxPresetsRow');
+      const replaceBtn = document.getElementById('ctxReplaceBtn');
+      const insertBtn = document.getElementById('ctxInsertBtn');
+
+      if (mode === 'mindmap') {
+        info.textContent = `Expand Spine Node: "${selectedText}"`;
+        presets.style.display = 'none';
+        replaceBtn.style.display = 'none';
+        insertBtn.textContent = '+ Add as Child Node';
+        insertBtn.style.display = 'inline-block';
+      } else if (selectedText) {
+        info.textContent = `Selected: "${selectedText}"`;
+        presets.style.display = 'flex';
+        replaceBtn.style.display = 'inline-block';
+        insertBtn.textContent = 'Insert Below';
+        insertBtn.style.display = 'inline-block';
+      } else {
+        info.textContent = 'Ask a quick question while drafting (No text selected)';
+        presets.style.display = 'none';
+        replaceBtn.style.display = 'none';
+        insertBtn.textContent = 'Insert at Cursor';
+        insertBtn.style.display = mode === 'editor' ? 'inline-block' : 'none';
+      }
+
+      contextAiBox.style.display = 'flex';
+      const leftPos = Math.min(window.innerWidth - 440, Math.max(12, x));
+      const topPos = Math.min(window.innerHeight - 280, Math.max(12, y));
+      contextAiBox.style.left = `${leftPos}px`;
+      contextAiBox.style.top = `${topPos}px`;
+      setTimeout(() => document.getElementById('ctxPromptInput').focus(), 20);
+    }
+
+    function hideContextAiBox() {
+      contextAiBox.style.display = 'none';
+    }
+
+    document.addEventListener('mousedown', e => {
+      if (contextAiBox.style.display === 'flex' && !contextAiBox.contains(e.target)) {
+        hideContextAiBox();
+      }
+    });
+
+    finalScriptEditor.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const sel = window.getSelection();
+      let txt = '';
+      if (sel && !sel.isCollapsed && finalScriptEditor.contains(sel.anchorNode)) {
+        txt = sel.toString().trim();
+        ctxSavedRange = sel.getRangeAt(0).cloneRange();
+      } else if (sel && sel.rangeCount > 0) {
+        ctxSavedRange = sel.getRangeAt(0).cloneRange();
+      }
+      openContextAiBox(e.clientX, e.clientY, 'editor', txt);
+    });
+
+    secDraftInput.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const start = secDraftInput.selectionStart;
+      const end = secDraftInput.selectionEnd;
+      const txt = secDraftInput.value.substring(start, end).trim();
+      openContextAiBox(e.clientX, e.clientY, 'draft', txt);
+    });
+
+    async function callLightweightApi(userPrompt) {
+      if (!config.apiKey) {
+        throw new Error('Please enter your Free API Key in "Free API & Settings" first.');
+      }
+
+      if (config.provider === 'openai_compat') {
+        const res = await fetch(config.endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${config.apiKey}`
+          },
+          body: JSON.stringify({
+            model: config.model,
+            messages: [
+              { role: 'system', content: config.systemPrompt },
+              { role: 'user', content: userPrompt }
+            ],
+            temperature: 0.5
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+        return data.choices?.[0]?.message?.content || '';
+      } else {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${config.model}:generateContent?key=${config.apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: config.systemPrompt }] },
+            contents: [{ parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.5 }
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      }
+    }
+
+    window.runContextAi = async (instruction) => {
+      const resArea = document.getElementById('ctxResultArea');
+      const resText = document.getElementById('ctxResultText');
+      resArea.style.display = 'flex';
+      resText.textContent = 'Thinking...';
+
+      const prompt = `Context:
+- Video Big Idea: ${project.canvas.bigIdea}
+- Dedicated Data: ${project.canvas.dedicatedData}
+- Audience Language: ${project.canvas.audienceLanguage}
+${ctxSelectedText ? `- Target Text: """${ctxSelectedText}"""` : `- Active Section Draft: """${secDraftInput.value}"""`}
+
+Instruction: ${instruction}
+Keep response concise and direct.`;
+
+      try {
+        const out = await callLightweightApi(prompt);
+        resText.textContent = out.trim();
+      } catch (err) {
+        resText.textContent = `Error: ${err.message}`;
+      }
+    };
+
+    document.getElementById('ctxRunBtn').onclick = () => {
+      const q = document.getElementById('ctxPromptInput').value.trim();
+      if (q) runContextAi(q);
+    };
+    document.getElementById('ctxPromptInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('ctxRunBtn').click();
+    });
+
+    document.getElementById('ctxReplaceBtn').onclick = () => {
+      const val = document.getElementById('ctxResultText').textContent;
+      if (ctxMode === 'editor' && ctxSavedRange) {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(ctxSavedRange);
+        document.execCommand('insertText', false, val);
+        saveCurrentSection();
+        analyzeScriptMetrics();
+        saveProject();
+      } else if (ctxMode === 'draft') {
+        const s = secDraftInput.selectionStart;
+        const e = secDraftInput.selectionEnd;
+        secDraftInput.setRangeText(val, s, e, 'end');
+        saveCurrentSection();
+        saveProject();
+      }
+      hideContextAiBox();
+    };
+
+    document.getElementById('ctxInsertBtn').onclick = () => {
+      const val = document.getElementById('ctxResultText').textContent;
+      if (ctxMode === 'mindmap') {
+        const f = findNode(selectedNodeId);
+        if (f) {
+          f.node.collapsed = false;
+          f.node.children.push({ id: 'n_' + Date.now(), tag: 'AI NODE', text: val, collapsed: false, children: [] });
+          saveProject();
+          renderMindMap();
+        }
+      } else if (ctxMode === 'editor' && ctxSavedRange) {
+        ctxSavedRange.collapse(false);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(ctxSavedRange);
+        document.execCommand('insertText', false, '\n' + val);
+        saveCurrentSection();
+        analyzeScriptMetrics();
+        saveProject();
+      }
+      hideContextAiBox();
+    };
+
+    // --- STAGE 2: HANDOFF TO GEMINI PRO CHAT SKILLS & APPLY OUTPUT ---
+    function buildChatSkillBundle() {
+      saveCurrentSection();
+      const s = getActiveSection();
+      const spineText = getFullSpineOutlineText();
+
+      return `@vitalab-io-strategist @vitalab-io-creative-producer
+Using the Storyflow modular methodology and my Master Canvas below, transform my manual draft for section "${s.title}" into the finalized YouTube script.
+
+### FORMATTING & RETENTION RULES
+- Put camera, framing, presenter action, and screen recording cues inside square brackets: [Scene cue]
+- Put motion graphics, charts, on-screen text, and B-roll inside parentheses: (Visual cue)
+- Max 2–3 sentences per paragraph (natural breath pacing)
+- Ensure a visual or scene change at least every 15 seconds (zero visual dead zones)
+- End with a standalone Re-hook bridging curiosity into the next section.
+
+---
+
+### 1. MASTER CANVAS REFERENCE
+- **Video Job Formula:** A viewer struggling with [${project.canvas.problem || 'N/A'}] who is tired of [${project.canvas.painState || 'N/A'}] must watch this video and immediately reach [${project.canvas.desiredState || 'N/A'}].
+- **Packaging (Title & Thumbnail):** ${project.canvas.packaging || 'N/A'}
+- **One Big Idea:** ${project.canvas.bigIdea || 'N/A'}
+- **Channel Goal & Playlist:** ${project.canvas.channelGoal || 'N/A'}
+- **Target Persona (Single Person):** ${project.canvas.audiencePersona || 'N/A'}
+- **Host Persona:** ${project.canvas.hostPersona || 'N/A'}
+- **Audience Language Bank (@):** ${project.canvas.audienceLanguage || 'N/A'}
+- **Dedicated Scientific Data:** ${project.canvas.dedicatedData || 'N/A'}
+
+---
+
+### 2. CONTENT SPINE OUTLINE
+${spineText}
+
+---
+
+### 3. ACTIVE SECTION MANUAL DRAFT: ${s.title}
+${s.draft || '(No draft written yet — generate based on Spine & Canvas)'}`;
+    }
+
+    document.getElementById('downloadChatFileBtn').onclick = () => {
+      const s = getActiveSection();
+      const content = buildChatSkillBundle();
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      const safeTitle = (s.title || 'section').replace(/[^a-zA-Z0-9_-]/g, '_');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${safeTitle}_Prompt_Bundle.md`;
+      a.click();
+    };
+
+    document.getElementById('copyForChatSkillBtn').onclick = () => {
+      navigator.clipboard.writeText(buildChatSkillBundle());
+      alert('Copied! Paste this in Gemini Pro Chat so your custom skills generate the finalized script.');
+    };
+
+    document.getElementById('openApplyOutputBtn').onclick = () => {
+      document.getElementById('pasteAiOutputArea').value = '';
+      document.getElementById('applyOutputModal').style.display = 'flex';
+    };
+
+    document.getElementById('aiOutputFileInput').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('pasteAiOutputArea').value = ev.target.result;
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById('replaceAiOutputBtn').onclick = () => {
+      const txt = document.getElementById('pasteAiOutputArea').value.trim();
+      if (!txt) return;
+      finalScriptEditor.innerText = txt;
+      saveCurrentSection();
+      analyzeScriptMetrics();
+      renderSectionsList();
+      saveProject();
+      document.getElementById('applyOutputModal').style.display = 'none';
+    };
+
+    document.getElementById('appendAiOutputBtn').onclick = () => {
+      const txt = document.getElementById('pasteAiOutputArea').value.trim();
+      if (!txt) return;
+      finalScriptEditor.innerText = (finalScriptEditor.innerText.trim() + '\n\n' + txt).trim();
+      saveCurrentSection();
+      analyzeScriptMetrics();
+      renderSectionsList();
+      saveProject();
+      document.getElementById('applyOutputModal').style.display = 'none';
+    };
+
+    // --- Export / Import JSON & GitHub Sync ---
+    document.getElementById('exportJsonBtn').onclick = () => {
+      saveCurrentSection();
+      const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vitalab_script_project.json';
+      a.click();
+    };
+
+    document.getElementById('importJsonBtn').onclick = () => document.getElementById('importFileInput').click();
+    document.getElementById('importFileInput').onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          project = JSON.parse(ev.target.result);
+          saveProject();
+          location.reload();
+        } catch (err) { alert('Invalid JSON file.'); }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById('syncGithubBtn').onclick = async () => {
+      if (!config.ghRepo || !config.ghToken) {
+        return alert('Enter your GitHub Repo (username/repo) and Personal Access Token in Settings first.');
+      }
+      saveCurrentSection();
+      const btn = document.getElementById('syncGithubBtn');
+      btn.textContent = 'Syncing...';
+      const apiUrl = `https://api.github.com/repos/${config.ghRepo}/contents/${config.ghPath}`;
+      try {
+        let sha = null;
+        const getRes = await fetch(apiUrl, { headers: { Authorization: `Bearer ${config.ghToken}` } });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha;
+        }
+        const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(project, null, 2))));
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${config.ghToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            message: 'Update script project from vitalab.io Studio',
+            content: contentB64,
+            ...(sha ? { sha } : {})
+          })
+        });
+        if (!putRes.ok) throw new Error('Failed to sync to GitHub');
+        alert('Project synced to GitHub repository successfully!');
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.textContent = '☁️ Sync GitHub';
+      }
+    };
+
+    // --- Settings Modal ---
+    const cfgProvider = document.getElementById('cfgProvider');
+    cfgProvider.onchange = () => {
+      document.getElementById('customEndpointGroup').style.display = cfgProvider.value === 'openai_compat' ? 'block' : 'none';
+    };
+
+    document.getElementById('openSettingsBtn').onclick = () => {
+      cfgProvider.value = config.provider;
+      document.getElementById('customEndpointGroup').style.display = config.provider === 'openai_compat' ? 'block' : 'none';
+      document.getElementById('cfgEndpoint').value = config.endpoint;
+      document.getElementById('cfgApiKey').value = config.apiKey;
+      document.getElementById('cfgModel').value = config.model;
+      document.getElementById('cfgSystemPrompt').value = config.systemPrompt;
+      document.getElementById('cfgGhRepo').value = config.ghRepo;
+      document.getElementById('cfgGhPath').value = config.ghPath;
+      document.getElementById('cfgGhToken').value = config.ghToken;
+      document.getElementById('settingsModal').style.display = 'flex';
+    };
+    document.getElementById('closeSettingsBtn').onclick = () => document.getElementById('settingsModal').style.display = 'none';
+    document.getElementById('saveAllSettingsBtn').onclick = () => {
+      config.provider = cfgProvider.value;
+      config.endpoint = document.getElementById('cfgEndpoint').value.trim();
+      config.apiKey = document.getElementById('cfgApiKey').value.trim();
+      config.model = document.getElementById('cfgModel').value.trim();
+      config.systemPrompt = document.getElementById('cfgSystemPrompt').value;
+      config.ghRepo = document.getElementById('cfgGhRepo').value.trim();
+      config.ghPath = document.getElementById('cfgGhPath').value.trim() || 'data/project.json';
+      config.ghToken = document.getElementById('cfgGhToken').value.trim();
+      store.set(CONFIG_KEY, JSON.stringify(config));
+      document.getElementById('settingsModal').style.display = 'none';
+    };
+
+    // Init
+    renderMindMap();
+    renderSectionsList();
+    loadActiveSection();
+    refreshLiveReference();
+  </script>
+</body>
+</html>
